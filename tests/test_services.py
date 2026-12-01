@@ -106,7 +106,9 @@ def test_update_item_edits_the_existing_record(conn):
 def test_adding_a_cost_later_recalculates_profit_and_clears_the_warning(conn):
     item_id = services.add_item(conn, "Lamp", cost=None, quantity=1)
     services.record_sale(conn, item_id, sale_price=90, fees=10, shipping=5)
-    assert services.summary(conn)["net_profit"] == 75     # 90 - 0 - 15, overstated
+    s = services.summary(conn)
+    assert s["net_profit"] is None           # no profit figure while a cost is missing
+    assert s["missing_cost_sales"] == 1
     assert services.sales_missing_cost(conn) == 1
 
     services.update_item(conn, item_id, "Lamp", 40.0, 0, date(2026, 1, 5))  # sold out, cost now known
@@ -210,3 +212,26 @@ def test_multiple_sales_flow_through_history_and_totals(conn):
     assert s["net_profit"] == 71             # 77 from sales - 6 expense
     months = services.monthly_totals(conn)
     assert [(m["month"], m["revenue"]) for m in months] == [("2026-01", 90), ("2026-02", 90)]
+
+
+def test_record_sale_rejects_invalid_amounts(conn):
+    item_id = services.add_item(conn, "Vase", cost=5, quantity=3)
+    with pytest.raises(ValueError):
+        services.record_sale(conn, item_id, sale_price=0)
+    with pytest.raises(ValueError):
+        services.record_sale(conn, item_id, sale_price=-10)
+    with pytest.raises(ValueError):
+        services.record_sale(conn, item_id, sale_price=20, fees=-1)
+    with pytest.raises(ValueError):
+        services.record_sale(conn, item_id, sale_price=20, shipping=-2)
+    assert services.summary(conn)["revenue"] == 0
+    assert services.get_item(conn, item_id)["quantity"] == 3
+
+
+def test_summary_hides_net_profit_until_every_cost_is_known(conn):
+    unknown = services.add_item(conn, "Mystery box", cost=None, quantity=1)
+    services.record_sale(conn, unknown, sale_price=50)
+    s = services.summary(conn)
+    assert s["net_profit"] is None
+    assert s["missing_cost_sales"] == 1
+    assert s["revenue"] == 50

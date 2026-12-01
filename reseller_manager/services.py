@@ -105,6 +105,12 @@ def record_sale(conn: sqlite3.Connection, item_id: int, sale_price: float,
                 fees: float = 0.0, shipping: float = 0.0,
                 sold_on: date | None = None) -> int:
     """Record a sale for one unit. Decrements quantity and marks the item sold when none remain."""
+    if sale_price is None or sale_price <= 0:
+        raise ValueError("Sale price must be greater than $0.")
+    if fees is None or fees < 0:
+        raise ValueError("Marketplace fees can't be negative.")
+    if shipping is None or shipping < 0:
+        raise ValueError("Shipping can't be negative.")
     item = get_item(conn, item_id)
     if item is None:
         raise ValueError(f"No item with id {item_id}.")
@@ -194,14 +200,17 @@ def summary(conn: sqlite3.Connection) -> dict:
     # Net proceeds: what sales bring in after fees and shipping, before purchase cost.
     proceeds = revenue - sales["sale_costs"]
     # Net profit: also subtracts purchase cost and business expenses.
-    net = proceeds - sales["cogs"] - expenses
+    # Net profit is only reported when every sold item has a known purchase cost.
+    missing = sales_missing_cost(conn)
+    net = None if missing else proceeds - sales["cogs"] - expenses
     return {
         "revenue": round(revenue, 2),
         "net_proceeds": round(proceeds, 2),
         "cost_of_goods": round(sales["cogs"], 2),
         "sale_costs": round(sales["sale_costs"], 2),
         "expenses": round(expenses, 2),
-        "net_profit": round(net, 2),
+        "net_profit": None if net is None else round(net, 2),
+        "missing_cost_sales": missing,
         "inventory_value": round(inventory_value, 2),
     }
 

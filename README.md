@@ -1,8 +1,12 @@
-# Reseller Profit & Inventory Manager
+# VAULTA
+
+**Inventory & Business Intelligence for resellers.**
 
 A Python web app that helps resellers track inventory, sales, expenses, and profit in one place. It calculates net profit and ROI for every sale and shows the overall picture on a single dashboard.
 
 Built with Python, SQLite, and Streamlit.
+
+Built with AI assistance. The design decisions, business rules, and tests were reviewed and are maintained by the author.
 
 ## Features
 
@@ -59,7 +63,7 @@ Then open http://localhost:8501 in your browser. The app creates a `reseller.db`
 
 ## Tests
 
-The suite has 19 tests covering profit math, inventory and sales rules, unknown purchase costs, editing, expense validation, multiple-sale history, monthly reporting, dashboard totals, and migration of older databases.
+The suite has 21 tests covering profit math, inventory and sales rules, unknown purchase costs, editing, expense validation, multiple-sale history, monthly reporting, dashboard totals, and migration of older databases.
 
 | Area | Tests |
 |---|---|
@@ -68,6 +72,7 @@ The suite has 19 tests covering profit math, inventory and sales rules, unknown 
 | Unknown vs. free costs | `test_unknown_cost_is_not_the_same_as_a_free_item`, `test_sales_missing_cost_counts_only_unknown_costs` |
 | Editing items | `test_update_item_edits_the_existing_record`, `test_adding_a_cost_later_recalculates_profit_and_clears_the_warning`, `test_update_item_rejects_invalid_values`, `test_update_item_rejects_missing_item`, `test_item_changes_detects_cost_and_other_edits`, `test_item_changes_treats_unknown_to_unknown_as_no_cost_change` |
 | Expenses | `test_add_expense_rejects_blank_description_and_non_positive_amounts` |
+| Sales validation and reporting | `test_record_sale_rejects_invalid_amounts`, `test_summary_hides_net_profit_until_every_cost_is_known` |
 | Reporting | `test_monthly_totals_groups_sales_by_month`, `test_summary_totals` |
 | Database upgrades | `test_migration_marks_existing_zero_cost_items_as_unknown` |
 
