@@ -6,10 +6,10 @@ Built with Python, SQLite, and Streamlit.
 
 ## Features
 
-- **Inventory:** add items with a cost and quantity. An item is marked as sold when its quantity reaches zero.
+- **Inventory:** add items with a purchase cost (or mark the cost as unknown), and edit any item later. Items are marked sold out when no units remain.
 - **Sales:** record each sale with marketplace fees and shipping, and see the net profit and ROI for that sale.
 - **Expenses:** log business costs such as packing supplies.
-- **Dashboard:** revenue, net profit, expenses, and inventory value at cost.
+- **Dashboard:** revenue, net profit, expenses, and inventory value at cost, plus a monthly chart of revenue and sales profit.
 
 ## How profit is calculated
 
@@ -27,6 +27,7 @@ The dashboard's net profit is revenue minus the cost of items sold, minus sale f
 - **Python** for application logic
 - **SQLite** (standard library `sqlite3`) for storage
 - **Streamlit** for the web interface
+- **Plotly** for charts
 - **pandas** for tables
 - **pytest** for automated tests
 
@@ -58,16 +59,19 @@ Then open http://localhost:8501 in your browser. The app creates a `reseller.db`
 
 ## Tests
 
-The test suite has six tests. They cover profit math, inventory and sales rules, and dashboard totals.
+The suite has 19 tests covering profit math, inventory and sales rules, unknown purchase costs, editing, expense validation, multiple-sale history, monthly reporting, dashboard totals, and migration of older databases.
 
-| Test | What it checks |
+| Area | Tests |
 |---|---|
-| `test_calculate_profit_matches_example` | A $120 item sold for $225 with $27 in fees and $12 in shipping gives $66 net profit. |
-| `test_calculate_profit_zero_cost_does_not_divide_by_zero` | ROI is 0 instead of an error when the item cost is $0. |
-| `test_add_item_rejects_blank_name` | An item must have a name. |
-| `test_record_sale_marks_item_sold_when_quantity_runs_out` | Recording the last unit's sale sets the quantity to 0 and marks the item as sold. |
-| `test_cannot_sell_item_with_no_units_left` | Selling an item with no units left raises an error. |
-| `test_summary_totals` | Revenue, cost of goods, sale costs, expenses, net profit, and inventory value add up correctly. |
+| Profit math | `test_calculate_profit_matches_example`, `test_calculate_profit_zero_cost_does_not_divide_by_zero` |
+| Inventory and sales | `test_add_item_rejects_blank_name`, `test_record_sale_marks_item_sold_when_quantity_runs_out`, `test_cannot_sell_item_with_no_units_left`, `test_list_sales_shows_profit_only_when_cost_is_known`, `test_multiple_sales_flow_through_history_and_totals` |
+| Unknown vs. free costs | `test_unknown_cost_is_not_the_same_as_a_free_item`, `test_sales_missing_cost_counts_only_unknown_costs` |
+| Editing items | `test_update_item_edits_the_existing_record`, `test_adding_a_cost_later_recalculates_profit_and_clears_the_warning`, `test_update_item_rejects_invalid_values`, `test_update_item_rejects_missing_item`, `test_item_changes_detects_cost_and_other_edits`, `test_item_changes_treats_unknown_to_unknown_as_no_cost_change` |
+| Expenses | `test_add_expense_rejects_blank_description_and_non_positive_amounts` |
+| Reporting | `test_monthly_totals_groups_sales_by_month`, `test_summary_totals` |
+| Database upgrades | `test_migration_marks_existing_zero_cost_items_as_unknown` |
+
+Run them with `pytest -v`.
 
 ## Screenshots
 
@@ -84,6 +88,7 @@ tests/
     test_services.py        Automated tests
 docs/screenshots/           Screenshots for this README
 pytest.ini                  Test configuration
+.streamlit/config.toml       Dark theme settings
 requirements.txt            Python dependencies
 ```
 
@@ -97,12 +102,12 @@ requirements.txt            Python dependencies
 ## Limitations
 
 - Single-user, local app. There is no login or multi-user support.
-- Items can be added but not yet edited or deleted.
+- Items can be edited but not yet deleted.
 - Sales tax and income tax are not calculated.
 
 ## Roadmap
 
-- Edit and delete items
+- Delete items
 - Import sales from a CSV file
 - Export reports
 - Add tests for the Streamlit interface
