@@ -40,8 +40,8 @@ The dashboard's net profit is revenue minus the cost of items sold, minus sale f
 Requires Python 3.10 or newer. Tested with Python 3.10 and 3.13.
 
 ```bash
-git clone https://github.com/hausx/reseller-manager.git
-cd reseller-manager
+git clone https://github.com/hausx/vaulta.git
+cd vaulta
 python -m venv .venv
 source .venv/bin/activate        # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
