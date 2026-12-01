@@ -3,6 +3,7 @@
 Run with:  streamlit run app.py
 """
 
+import os
 from contextlib import closing
 from datetime import date, datetime
 from html import escape
@@ -11,6 +12,9 @@ import plotly.graph_objects as go
 import streamlit as st
 
 from reseller_manager import db, services
+
+# Set VAULTA_DB to use another file (for example, demo data for screenshots).
+DB_PATH = os.environ.get("VAULTA_DB", "reseller.db")
 
 # ---- Palette: deep charcoal, warm ivory, muted sage -------------------------
 CHARCOAL = "#121412"   # background
@@ -170,7 +174,7 @@ def month_over_month(monthly: list[dict]) -> tuple[str, bool] | None:
         return None
     prev, last = monthly[-2]["revenue"], monthly[-1]["revenue"]
     pct = (last - prev) / prev * 100
-    return (f"{pct:+.1f}%", pct >= 0)
+    return (f"{pct:+.1f}% vs. last month", pct >= 0)
 
 
 def expenses_table(expenses: list[dict]) -> str:
@@ -317,7 +321,7 @@ with st.sidebar:
 
 # Open a fresh connection on each rerun. Streamlit runs each refresh in a
 # different thread, and SQLite connections can't be shared across threads.
-conn = db.connect("reseller.db")
+conn = db.connect(DB_PATH)
 
 
 # ---- Form callbacks: run before the page redraws, so validation errors keep your input ----
@@ -325,7 +329,7 @@ def _save_item() -> None:
     name = st.session_state["item_name"]
     cost = None if st.session_state["item_unknown"] else st.session_state["item_cost"]
     try:
-        with closing(db.connect("reseller.db")) as c:
+        with closing(db.connect(DB_PATH)) as c:
             services.add_item(c, name, cost, int(st.session_state["item_qty"]), st.session_state["item_date"])
     except ValueError as err:
         flash("error", str(err))
@@ -340,7 +344,7 @@ def _record_sale() -> None:
     fees = st.session_state["sale_fees"]
     shipping = st.session_state["sale_shipping"]
     try:
-        with closing(db.connect("reseller.db")) as c:
+        with closing(db.connect(DB_PATH)) as c:
             item = services.get_item(c, item_id)
             services.record_sale(c, item_id, price, fees, shipping, st.session_state["sale_date"])
     except (ValueError, TypeError) as err:
@@ -361,7 +365,7 @@ def _go_to_inventory() -> None:
 def _save_expense() -> None:
     desc = st.session_state["exp_desc"]
     try:
-        with closing(db.connect("reseller.db")) as c:
+        with closing(db.connect(DB_PATH)) as c:
             services.add_expense(c, desc, st.session_state["exp_amount"], st.session_state["exp_date"])
     except ValueError as err:
         flash("error", str(err))  # keeps what you typed so you can fix it
@@ -374,7 +378,7 @@ def _save_expense() -> None:
 @st.dialog("Edit item")
 def edit_item_dialog(item_id: int) -> None:
     # Dialogs rerun on their own, so they open their own database connection.
-    with closing(db.connect("reseller.db")) as c:
+    with closing(db.connect(DB_PATH)) as c:
         item = services.get_item(c, item_id)
         sales = services.item_sale_count(c, item_id)
     if item is None:
@@ -409,7 +413,7 @@ def edit_item_dialog(item_id: int) -> None:
 
     if save_clicked:
         try:
-            with closing(db.connect("reseller.db")) as c:
+            with closing(db.connect(DB_PATH)) as c:
                 services.update_item(c, item_id, name, None if unknown else cost, int(qty), bought)
         except ValueError as err:
             st.error(str(err))
@@ -458,6 +462,8 @@ def render_dashboard() -> None:
     with right:
         with st.container(border=True):
             st.markdown('<div class="section-title">Where revenue goes</div>', unsafe_allow_html=True)
+            st.caption("Net proceeds are revenue minus fees and shipping. They still have to cover "
+                       "inventory cost, so they are not profit.")
             st.plotly_chart(revenue_split_chart(totals, missing_cost), config={"displayModeBar": False})
 
     st.markdown('<div style="height:0.9rem"></div>', unsafe_allow_html=True)

@@ -75,7 +75,16 @@ Run them with `pytest -v`.
 
 ## Screenshots
 
-*Coming soon.*
+Sample data for illustration (the app runs on your own local database).
+
+| Dashboard | Inventory |
+|---|---|
+| ![Dashboard with revenue, net proceeds, charts, and monthly breakdown](docs/screenshots/dashboard.png) | ![Inventory list with stock status and edit controls](docs/screenshots/inventory.png) |
+
+| Record a sale | Expenses |
+|---|---|
+| ![Sales form with sales history and per-sale profit](docs/screenshots/sales.png) | ![Expense form with running total and history](docs/screenshots/expenses.png) |
+
 
 ## Project structure
 
